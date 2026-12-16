@@ -1,8 +1,8 @@
 # symfony/mercure-bundle at a9f1affc1cbd81413938d2035141732b614a9507: upstream file	classes	code lines	status	rust files
-.php-cs-fixer.dist.php	-	44	pending	
-src/DataCollector/MercureDataCollector.php	MercureDataCollector	56	pending	
-src/DependencyInjection/CompilerPass/StimulusHelperPass.php	StimulusHelperPass	21	pending	
-src/DependencyInjection/Configuration.php	Configuration	187	pending	
-src/DependencyInjection/MercureExtension.php	MercureExtension	288	pending	
-src/HubFactory.php	HubFactory	46	pending	
-src/MercureBundle.php	MercureBundle	34	pending	
+.php-cs-fixer.dist.php	-	44	n/a: coding-style tool config	
+src/DataCollector/MercureDataCollector.php	MercureDataCollector	56	ported	crates/mercure-bundle/src/data_collector/mercure_data_collector.rs
+src/DependencyInjection/CompilerPass/StimulusHelperPass.php	StimulusHelperPass	21	ported	crates/mercure-bundle/src/dependency_injection/compiler_pass/stimulus_helper_pass.rs
+src/DependencyInjection/Configuration.php	Configuration	187	ported	crates/mercure-bundle/src/dependency_injection/configuration.rs
+src/DependencyInjection/MercureExtension.php	MercureExtension	288	ported	crates/mercure-bundle/src/dependency_injection/mercure_extension.rs
+src/HubFactory.php	HubFactory	46	ported	crates/mercure-bundle/src/hub_factory.rs
+src/MercureBundle.php	MercureBundle	34	ported	crates/mercure-bundle/src/mercure_bundle.rs

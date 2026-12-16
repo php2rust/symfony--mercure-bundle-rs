@@ -1,0 +1,41 @@
+# php2rust-symfony-mercure-bundle
+
+Private workspace crate (library name `mercure_bundle`): a port of
+[symfony/mercure-bundle](https://github.com/symfony/mercure-bundle) 0.6.1
+(`a9f1affc`), the bundle that configures [Mercure](https://mercure.rocks)
+hubs in a Symfony application. It runs on php2rust's Symfony
+(php2rust/symfony--symfony-rs) and php2rust/symfony--mercure-rs.
+This port is MIT; the upstream notice (MIT, Kévin Dunglas) is in
+`LICENSE-UPSTREAM`. Unofficial, not affiliated with or endorsed by the
+Symfony project, Kévin Dunglas or Les-Tilleuls.coop.
+
+Each PHP file ported adds a row here; nothing outside this table is
+claimed. The per-test status is in `parity/symfony/mercure-bundle.tsv`
+(55 of 55 ported).
+
+| Contract | Source | Evidence |
+|---|---|---|
+| The `mercure` configuration tree: hubs, `jwt` (value, provider, factory, secret, `jwks_uri`, algorithm, publish, subscribe, passphrase, lifetime), split publisher and subscriber tokens, `protocol_version`, the validation messages | `src/DependencyInjection/Configuration.php` | ConfigurationTest (all) |
+| `HubFactory::create()` and `createPublisherTokenProvider()` | `src/HubFactory.php` | HubFactoryTest (all) |
+| `MercureExtension::load()`: hubs, token providers and factories, hub aliases and named autowiring aliases, `HubRegistry`, `Authorization`, `Discovery`, `SetCookieSubscriber`, the Twig extension, the traceable hubs and data collector in debug, the Turbo broadcaster services | `src/DependencyInjection/MercureExtension.php` | MercureExtensionTest (all) |
+| `MercureBundle::build()`: `StimulusHelperPass` and the `Authorization` cookie lifetime from `session.storage.options` | `src/MercureBundle.php`, `src/DependencyInjection/CompilerPass/StimulusHelperPass.php` | MercureBundleTest (all) |
+| `MercureDataCollector` (collect, reset, counts, duration, memory) | `src/DataCollector/MercureDataCollector.php` | No upstream tests |
+| The profiler template and icon | `src/Resources/views/` | Copied |
+
+The container creates the services through `service_objects`: PHP-object
+wrappers for hubs, the registry, token providers and factories, and
+grants, and the constructors and static factories the definitions name.
+
+Differences from PHP:
+
+- PHP's `class_exists()` checks: the bundle's dependencies (symfony/mercure,
+  Stopwatch, Twig, lcobucci/jwt and web-token/jwt-library) are always
+  present. ux-turbo's `Broadcaster` is looked up in the container's class
+  registry; `MercureExtension::new(Some(false))` acts as if web-token is
+  not installed.
+- `MercureDataCollector` is typed (a list of `TraceableHub`s) and is not
+  serialized into a profile.
+- Only the services the tests create have constructors (`HubRegistry`,
+  the hubs, token providers and factories, `Grant`, `TraceableHub`).
+  `Authorization`, `Discovery`, `SetCookieSubscriber`, `UpdateHandler`
+  and the Twig extension are declared for reflection only.
