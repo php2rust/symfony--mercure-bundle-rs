@@ -23,6 +23,9 @@ symfony-http-client = { workspace = true }
 symfony-http-foundation = { workspace = true }
 symfony-http-kernel = { workspace = true }
 symfony-finder = { workspace = true }
+symfony-event-dispatcher = { workspace = true }
+symfony-twig-bridge = { workspace = true }
+twig = { workspace = true }
 
 [dev-dependencies]
 hmac = { workspace = true }

@@ -27,6 +27,12 @@ symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs",
 symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
 symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
 symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+# The run-time services of the Mercure integration: the event dispatcher
+# (SetCookieSubscriber) and twig-bridge with Twig (the `mercure()` Twig
+# extension), at the revs symfony--ux-rs pins.
+symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc", features = ["dependency-injection"] }
+symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+twig = { package = "php2rust-twig", git = "https://github.com/php2rust/twigphp--Twig-rs", rev = "b86307de6f19a24373076b7e1ba0546651ee3623" }
 
 hmac = "0.13.0"
 sha2 = "0.11.3"
