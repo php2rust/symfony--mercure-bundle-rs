@@ -10,28 +10,28 @@ resolver = "3"
 # once, override the git sources with local paths in an uncommitted
 # .cargo/config.toml.
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
 
 # symfony/mercure (the component the bundle configures), at the merge
 # commit of php2rust/symfony--mercure-rs PR 1.
-mercure = { package = "php2rust-symfony-mercure", git = "https://github.com/php2rust/symfony--mercure-rs", rev = "aa56d98d27eb7eff9decf87930a7f5d82f185e5f" }
+mercure = { package = "php2rust-symfony-mercure", git = "https://github.com/php2rust/symfony--mercure-rs", rev = "2f0e8f9a8a0e33330a717a4b69beaff342763e72" }
 
 # symfony/config (Configuration), dependency-injection (the extension and
 # the service constructors), http-foundation and http-kernel (Bundle,
 # DataCollector), http-client (the hubs' client, as a
 # service: its HttpClientObject needs both features) and finder (the
 # embedded bundle views), at the symfony--symfony-rs commit symfony--ux-rs pins.
-symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc", features = ["dependency-injection", "data-collector"] }
-symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f", features = ["dependency-injection", "data-collector"] }
+symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # The run-time services of the Mercure integration: the event dispatcher
 # (SetCookieSubscriber) and twig-bridge with Twig (the `mercure()` Twig
 # extension), at the revs symfony--ux-rs pins.
-symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc", features = ["dependency-injection"] }
-symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f", features = ["dependency-injection"] }
+symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 twig = { package = "php2rust-twig", git = "https://github.com/php2rust/twigphp--Twig-rs", rev = "b86307de6f19a24373076b7e1ba0546651ee3623" }
 
 hmac = "0.13.0"
@@ -174,9 +174,9 @@ debug = "line-tables-only"
 # compatibility-tools-rs, which GitHub redirects (301) to
 # php2rust/compatibility-tools: the same repository.
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
-php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
-php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
-php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
-php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "eb2a99467e9bd691c61da708819e16550c94ae71" }
+php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
