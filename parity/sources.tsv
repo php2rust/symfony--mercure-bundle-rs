@@ -1,6 +1,12 @@
 # rust file	package	upstream path	reference
+crates/mercure-bundle/src/data_collector/mercure_data_collector.rs	symfony/mercure-bundle	src/DataCollector/MercureDataCollector.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/src/dependency_injection/compiler_pass/stimulus_helper_pass.rs	symfony/mercure-bundle	src/DependencyInjection/CompilerPass/StimulusHelperPass.php	a9f1affc1cbd81413938d2035141732b614a9507
 crates/mercure-bundle/src/dependency_injection/configuration.rs	symfony/mercure-bundle	src/DependencyInjection/Configuration.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/src/dependency_injection/mercure_extension.rs	symfony/mercure-bundle	src/DependencyInjection/MercureExtension.php	a9f1affc1cbd81413938d2035141732b614a9507
 crates/mercure-bundle/src/hub_factory.rs	symfony/mercure-bundle	src/HubFactory.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/src/mercure_bundle.rs	symfony/mercure-bundle	src/MercureBundle.php	a9f1affc1cbd81413938d2035141732b614a9507
 crates/mercure-bundle/tests/dependency_injection/configuration_test.rs	symfony/mercure-bundle	tests/DependencyInjection/ConfigurationTest.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/tests/dependency_injection/mercure_extension_test.rs	symfony/mercure-bundle	tests/DependencyInjection/MercureExtensionTest.php	a9f1affc1cbd81413938d2035141732b614a9507
 crates/mercure-bundle/tests/fixtures/mercure_publish.rs	symfony/mercure-bundle	tests/Fixtures/mercure_publish.php	a9f1affc1cbd81413938d2035141732b614a9507
 crates/mercure-bundle/tests/hub_factory_test.rs	symfony/mercure-bundle	tests/HubFactoryTest.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/tests/mercure_bundle_test.rs	symfony/mercure-bundle	tests/MercureBundleTest.php	a9f1affc1cbd81413938d2035141732b614a9507
