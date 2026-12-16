@@ -1,1 +1,6 @@
 # rust file	package	upstream path	reference
+crates/mercure-bundle/src/dependency_injection/configuration.rs	symfony/mercure-bundle	src/DependencyInjection/Configuration.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/src/hub_factory.rs	symfony/mercure-bundle	src/HubFactory.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/tests/dependency_injection/configuration_test.rs	symfony/mercure-bundle	tests/DependencyInjection/ConfigurationTest.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/tests/fixtures/mercure_publish.rs	symfony/mercure-bundle	tests/Fixtures/mercure_publish.php	a9f1affc1cbd81413938d2035141732b614a9507
+crates/mercure-bundle/tests/hub_factory_test.rs	symfony/mercure-bundle	tests/HubFactoryTest.php	a9f1affc1cbd81413938d2035141732b614a9507

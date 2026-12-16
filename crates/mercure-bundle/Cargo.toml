@@ -1,0 +1,32 @@
+[package]
+name = "php2rust-symfony-mercure-bundle"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Port of symfony/mercure-bundle: configures Mercure hubs, their JWT providers and factories, the Twig mercure() function and the profiler data collector"
+autotests = false
+
+[lib]
+name = "mercure_bundle"
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
+[dependencies]
+mercure = { workspace = true }
+php-value = { workspace = true }
+symfony-config = { workspace = true }
+symfony-dependency-injection = { workspace = true }
+symfony-http-client-contracts = { workspace = true }
+symfony-http-foundation = { workspace = true }
+symfony-http-kernel = { workspace = true }
+symfony-stopwatch = { workspace = true }
+
+[dev-dependencies]
+rstest = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
