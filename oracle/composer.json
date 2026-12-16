@@ -1,0 +1,23 @@
+{
+    "description": "The PHP oracle's packages: symfony/mercure-bundle at the version this port follows, with its require and require-dev (without phpunit-bridge, a test tool) at the versions php2rust/symfony--symfony-rs, php2rust/symfony--mercure-rs and php2rust/symfony--ux-rs pin (installed by scripts/record.sh into upstream/oracle-vendor).",
+    "require": {
+        "symfony/mercure-bundle": "0.6.1",
+        "lcobucci/jwt": "5.7.0",
+        "symfony/config": "8.1.10",
+        "symfony/dependency-injection": "8.1.10",
+        "symfony/http-kernel": "8.1.11",
+        "symfony/mercure": "0.9.0",
+        "symfony/web-link": "8.1.0",
+        "symfony/stopwatch": "8.1.0",
+        "symfony/ux-turbo": "3.6.0",
+        "symfony/stimulus-bundle": "3.6.0",
+        "symfony/var-dumper": "8.1.10",
+        "web-token/jwt-library": "4.3.1"
+    },
+    "config": {
+        "allow-plugins": false,
+        "audit": {
+            "block-insecure": false
+        }
+    }
+}

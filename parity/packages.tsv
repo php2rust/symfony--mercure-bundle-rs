@@ -1,0 +1,6 @@
+# Upstream packages, at the version symfony/ux-turbo v3.6.0's dev install
+# resolves (symfony/mercure-bundle ^0.6 -> v0.6.1; resolved on
+# 2026-12-16). Checked out at upstream/<package> by
+# scripts/fetch-upstream.sh.
+# package	version	reference	repository
+symfony/mercure-bundle	v0.6.1	a9f1affc1cbd81413938d2035141732b614a9507	https://github.com/symfony/mercure-bundle.git

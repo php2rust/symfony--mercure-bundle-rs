@@ -1,0 +1,10 @@
+# The PHP oracle (scripts/record.sh, scripts/manifest.sh and
+# scripts/classes.py generate run it).
+#
+#   docker compose -f oracle/compose.yaml run --rm php oracle/recorders/<recorder>.php
+services:
+  php:
+    build: .
+    image: php2rust-mercure-bundle-oracle:8.4.27
+    volumes:
+      - ..:/work:ro
