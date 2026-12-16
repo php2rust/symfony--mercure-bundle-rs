@@ -16,14 +16,17 @@
 
 #![expect(
     clippy::disallowed_types,
-    reason = "hubs, token factories and providers are shared services (Arc), as in PHP"
+    reason = "hubs, token factories and providers are shared services (Arc), as in PHP; Twig shares its extensions (Rc)"
 )]
 
 use std::any::Any;
 use std::fmt;
+use std::rc::Rc;
 use std::sync::Arc;
 
+use mercure::authorization::Authorization;
 use mercure::debug::traceable_hub::TraceableHub;
+use mercure::event_subscriber::set_cookie_subscriber::SetCookieSubscriber;
 use mercure::http::SharedHttpClient;
 use mercure::hub::Hub;
 use mercure::hub_interface::SharedHub;
@@ -36,6 +39,7 @@ use mercure::jwt::static_token_provider::StaticTokenProvider;
 use mercure::jwt::token_factory_interface::{SharedTokenFactory, TokenFactoryInterface};
 use mercure::jwt::token_provider_interface::{SharedTokenProvider, TokenProviderInterface};
 use mercure::jwt::web_token_factory::WebTokenFactory;
+use mercure::twig::mercure_extension::MercureExtension as TwigMercureExtension;
 use mercure::{Error as MercureError, Grant, ProtocolVersion};
 use php_value::value::Thrown;
 use php_value::{PhpArray, PhpObject, Value};
@@ -45,8 +49,12 @@ use symfony_dependency_injection::class_metadata::{
 };
 use symfony_dependency_injection::exception::{Error as DiError, ErrorKind};
 use symfony_dependency_injection::service_object::call_method;
+use symfony_event_dispatcher::dependency_injection::CallableObject;
 use symfony_http_client::dependency_injection::services::HttpClientObject;
+use symfony_http_foundation::request_stack_object::RequestStackObject;
 use symfony_http_kernel::debug::services::StopwatchObject;
+use symfony_twig_bridge::service::ExtensionObject;
+use twig::extension::Extension;
 
 use crate::classes::{
     AUTHORIZATION, CALLABLE_TOKEN_PROVIDER, DEFAULT_CLAIMS_TOKEN_FACTORY, DISCOVERY,
@@ -361,6 +369,92 @@ impl PhpObject for HubRegistryObject {
         PhpArray::new()
     }
 }
+
+// ----- authorization, cookies and the Twig extension -----
+
+/// The `Authorization` service.
+#[derive(Debug, Clone)]
+pub struct AuthorizationObject(pub Authorization);
+
+/// The authorization helper a PHP value holds.
+pub fn authorization_of(value: &Value) -> Option<Authorization> {
+    value
+        .as_object()?
+        .downcast_ref::<AuthorizationObject>()
+        .map(|object| object.0.clone())
+}
+
+impl PhpObject for AuthorizationObject {
+    fn class(&self) -> &str {
+        AUTHORIZATION
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+}
+
+/// `new Authorization($registry, $cookieLifetime, $cookieSameSite)`.
+fn new_authorization(arguments: &PhpArray) -> DiResult<Value> {
+    let arguments = Arguments::new(AUTHORIZATION, "__construct", arguments);
+    let registry_value = arguments.get(0).cloned().unwrap_or_default();
+    let registry = hub_registry_of(&registry_value)
+        .ok_or_else(|| arguments.error(0, "registry", HUB_REGISTRY, &registry_value))?;
+    let cookie_lifetime = arguments.optional_int(1, "cookieLifetime", None)?;
+    // `?string $cookieSameSite = Cookie::SAMESITE_STRICT`.
+    let cookie_same_site = match arguments.get(2) {
+        None => Some(SAMESITE_STRICT.to_owned()),
+        Some(_) => arguments.optional_string(2, "cookieSameSite")?,
+    };
+    Ok(Value::new_object(AuthorizationObject(
+        Authorization::with_options(registry, cookie_lifetime, cookie_same_site),
+    )))
+}
+
+/// `Cookie::SAMESITE_STRICT`.
+const SAMESITE_STRICT: &str = "strict";
+
+/// `new SetCookieSubscriber()`.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the signature of a class constructor"
+)]
+fn new_set_cookie_subscriber(_arguments: &PhpArray) -> DiResult<Value> {
+    Ok(CallableObject::subscriber(Arc::new(SetCookieSubscriber)).into_value())
+}
+
+/// `new MercureExtension($hubRegistry, $authorization, $requestStack)`
+/// of the Twig integration: an extension of each environment that adds
+/// it, on the shared registry and helpers.
+fn new_twig_mercure_extension(arguments: &PhpArray) -> DiResult<Value> {
+    let arguments = Arguments::new(TWIG_MERCURE_EXTENSION, "__construct", arguments);
+    let registry_value = arguments.get(0).cloned().unwrap_or_default();
+    let registry = hub_registry_of(&registry_value)
+        .ok_or_else(|| arguments.error(0, "hubRegistry", HUB_REGISTRY, &registry_value))?;
+    let authorization = match arguments.get(1) {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(authorization_of(value).ok_or_else(|| {
+            arguments.error(1, "authorization", &format!("?{AUTHORIZATION}"), value)
+        })?),
+    };
+    let request_stack = match arguments.get(2) {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(RequestStackObject::stack(value).ok_or_else(|| {
+            arguments.error(2, "requestStack", &format!("?{REQUEST_STACK}"), value)
+        })?),
+    };
+    Ok(ExtensionObject::value(TWIG_MERCURE_EXTENSION, move || {
+        let extension: Rc<dyn Extension> = Rc::new(TwigMercureExtension::new(
+            registry.clone(),
+            authorization.clone(),
+            request_stack.clone(),
+        ));
+        Ok(extension)
+    }))
+}
+
+/// `RequestStack::class`.
+const REQUEST_STACK: &str = "Symfony\\Component\\HttpFoundation\\RequestStack";
 
 // ----- token factories and providers -----
 
@@ -834,11 +928,8 @@ fn static_method(name: &str, parameters: &[&str], f: Constructor) -> MethodMetad
 /// still reflects them (`ResolveClassPass` checks that a class-named
 /// service ID is a class).
 fn register_reflected_classes(registry: &mut ClassRegistry) {
-    let classes: [(&str, &[&str]); 7] = [
-        (AUTHORIZATION, &[]),
+    let classes: [(&str, &[&str]); 4] = [
         (DISCOVERY, &[]),
-        (SET_COOKIE_SUBSCRIBER, &[EVENT_SUBSCRIBER_INTERFACE]),
-        (TWIG_MERCURE_EXTENSION, &[]),
         (UPDATE_HANDLER, &[]),
         (HUB, &[REMOTE_HUB_INTERFACE, HUB_INTERFACE]),
         (FRANKEN_PHP_HUB, &[HUB_INTERFACE]),
@@ -870,7 +961,14 @@ pub fn register_classes(registry: &mut ClassRegistry) {
         ClassMetadata::interface(REMOTE_HUB_INTERFACE).with_interfaces(&[HUB_INTERFACE]),
     );
 
-    let constructors: [(&str, &[&str], Constructor); 8] = [
+    let constructors: [(&str, &[&str], Constructor); 11] = [
+        (AUTHORIZATION, &[], new_authorization),
+        (
+            SET_COOKIE_SUBSCRIBER,
+            &[EVENT_SUBSCRIBER_INTERFACE],
+            new_set_cookie_subscriber,
+        ),
+        (TWIG_MERCURE_EXTENSION, &[], new_twig_mercure_extension),
         (
             STATIC_TOKEN_PROVIDER,
             &[TOKEN_PROVIDER_INTERFACE],
