@@ -14,7 +14,7 @@ use mercure_bundle::classes::HUB_REGISTRY;
 use mercure_bundle::dependency_injection::mercure_extension::MercureExtension;
 use mercure_bundle::service_objects::{hub_registry_of, register_classes};
 use php_value::{PhpArray, Value, base64};
-use symfony_dependency_injection::class_metadata::ClassRegistry;
+use symfony_dependency_injection::class_metadata::{ClassMetadata, ClassRegistry};
 use symfony_dependency_injection::extension::ExtensionInterface;
 use symfony_dependency_injection::loader::{SharedContainer, lock, shared};
 use symfony_dependency_injection::{ContainerBuilder, InvalidBehavior, ParameterBag};
@@ -26,6 +26,10 @@ pub fn container(parameters: &PhpArray) -> ContainerBuilder {
         ContainerBuilder::with_parameter_bag(ParameterBag::new(parameters).unwrap());
     let mut registry = ClassRegistry::new();
     register_classes(&mut registry);
+    // symfony/stopwatch is a dev requirement of upstream's tests.
+    registry.add_class(ClassMetadata::class(
+        "Symfony\\Component\\Stopwatch\\Stopwatch",
+    ));
     container.set_class_registry(Arc::new(registry));
     container
 }

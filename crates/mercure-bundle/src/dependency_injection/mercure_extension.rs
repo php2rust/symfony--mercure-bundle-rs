@@ -5,13 +5,14 @@
 //! Twig extension and, with the profiler, the traceable hubs and the data
 //! collector.
 //!
-//! PHP's `class_exists()` checks: `Stopwatch`, `SetCookieSubscriber`,
+//! PHP's `class_exists()` checks: `SetCookieSubscriber`,
 //! `Twig\Environment` and the Twig `MercureExtension` are dependencies
 //! of this crate, so they exist; web-token's `JWK` is the stand-in of
 //! symfony--mercure-rs, so it exists too (the constructor argument still
-//! overrides the check, as upstream's tests use it). symfony/ux-turbo's
-//! `Broadcaster` exists when the container's class registry has it: the
-//! ux-turbo crate registers it, as installing the package does in PHP.
+//! overrides the check, as upstream's tests use it). symfony/stopwatch's
+//! `Stopwatch` and symfony/ux-turbo's `Broadcaster` exist when the
+//! container's class registry has them, as installing the package does
+//! in PHP.
 //!
 //! Upstream: symfony/mercure-bundle src/DependencyInjection/MercureExtension.php
 
@@ -40,6 +41,9 @@ use crate::protocol_version::from_case;
 
 /// `MercureExtension::class`.
 pub const CLASS: &str = "Symfony\\Bundle\\MercureBundle\\DependencyInjection\\MercureExtension";
+
+/// `Stopwatch::class`.
+const STOPWATCH: &str = "Symfony\\Component\\Stopwatch\\Stopwatch";
 
 /// `final class MercureExtension extends Extension`.
 #[derive(Debug)]
@@ -110,11 +114,10 @@ impl MercureExtension {
         let mut hubs = PhpArray::new();
         let mut default_hub_name: Option<String> = None;
         let debug = container.get_parameter("kernel.debug")?.is_truthy();
-        // `class_exists(Stopwatch::class)`: a dependency.
         let enable_profiler = match lookup(&config, &["enable_profiler"]) {
             Some(enabled) if !enabled.is_null() => enabled.is_truthy(),
             _ => debug,
-        };
+        } && container.class_registry().class(STOPWATCH).is_some();
         let turbo_installed = container
             .class_registry()
             .class(TURBO_BROADCASTER)
