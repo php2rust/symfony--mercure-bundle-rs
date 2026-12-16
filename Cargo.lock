@@ -2050,16 +2050,18 @@ dependencies = [
 name = "php2rust-symfony-mercure-bundle"
 version = "0.1.0"
 dependencies = [
+ "hmac",
  "php2rust-symfony-mercure",
  "php2rust-value",
  "rstest",
  "serde_json",
+ "sha2",
  "symfony-config",
  "symfony-dependency-injection",
- "symfony-http-client-contracts",
+ "symfony-finder",
+ "symfony-http-client",
  "symfony-http-foundation",
  "symfony-http-kernel",
- "symfony-stopwatch",
 ]
 
 [[package]]
@@ -3008,11 +3010,14 @@ dependencies = [
  "sha2",
  "socket2",
  "symfony-cache-contracts",
+ "symfony-dependency-injection",
  "symfony-http-client-contracts",
  "symfony-http-foundation",
+ "symfony-http-kernel",
  "symfony-mime",
  "symfony-rate-limiter",
  "symfony-stopwatch",
+ "symfony-var-dumper",
 ]
 
 [[package]]

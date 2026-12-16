@@ -18,14 +18,18 @@ mercure = { package = "php2rust-symfony-mercure", git = "https://github.com/php2
 
 # symfony/config (Configuration), dependency-injection (the extension and
 # the service constructors), http-foundation and http-kernel (Bundle,
-# DataCollector), http-client (the hubs' client) and stopwatch (the
-# traceable hubs), at the symfony--symfony-rs commit symfony--ux-rs pins.
+# DataCollector), http-client (the hubs' client, as a
+# service: its HttpClientObject needs both features) and finder (the
+# embedded bundle views), at the symfony--symfony-rs commit symfony--ux-rs pins.
 symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
 symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-http-client-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc", features = ["dependency-injection", "data-collector"] }
 symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
 symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-stopwatch = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+
+hmac = "0.13.0"
+sha2 = "0.11.3"
 
 rstest = { version = "0.29.1", default-features = false }
 serde_json = "1"

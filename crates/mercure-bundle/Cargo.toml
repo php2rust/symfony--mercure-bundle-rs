@@ -19,12 +19,14 @@ mercure = { workspace = true }
 php-value = { workspace = true }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
-symfony-http-client-contracts = { workspace = true }
+symfony-http-client = { workspace = true }
 symfony-http-foundation = { workspace = true }
 symfony-http-kernel = { workspace = true }
-symfony-stopwatch = { workspace = true }
+symfony-finder = { workspace = true }
 
 [dev-dependencies]
+hmac = { workspace = true }
+sha2 = { workspace = true }
 rstest = { workspace = true }
 serde_json = { workspace = true }
 

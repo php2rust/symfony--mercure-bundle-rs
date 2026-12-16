@@ -4,6 +4,10 @@
 //!
 //! Upstream: none
 
+pub mod classes;
+pub mod data_collector;
 pub mod dependency_injection;
 pub mod hub_factory;
+pub mod mercure_bundle;
 pub mod protocol_version;
+pub mod service_objects;
