@@ -180,3 +180,11 @@ php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev
 php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+
+# One copy of symfony/deprecation-contracts too, for Twig, Guzzle and this
+# workspace: it keeps the handlers of deprecations, and a handler does not
+# see what another copy triggers. Cargo refuses a patch to the same URL, so
+# it comes from the old repository name symfony-rs, which GitHub redirects
+# (301). Move this rev together with the other symfony-rs revs.
+[patch."https://github.com/php2rust/symfony--symfony-rs"]
+php2rust-symfony-deprecation-contracts = { git = "https://github.com/php2rust/symfony-rs", rev = "SYMFONY_NEXT" }
