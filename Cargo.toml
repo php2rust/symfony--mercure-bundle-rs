@@ -4,35 +4,35 @@ members = [
 ]
 resolver = "3"
 
-# PHP behaviour crates from php2rust/compatibility-tools, pinned to the
-# rev symfony--ux-rs uses, so that ux-rs builds one php2rust-value. The
-# alias keeps `php_value::` in code. To work on several repositories at
-# once, override the git sources with local paths in an uncommitted
-# .cargo/config.toml.
+# PHP behaviour crates from php2rust/compatibility-tools. The php2rust
+# repositories name each other by `branch = "main"`, so a build has one copy
+# of each crate; Cargo.lock records the commits. The alias keeps
+# `php_value::` in code. To work on several repositories at once, override
+# the git sources with local paths in an uncommitted .cargo/config.toml.
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 
-# symfony/mercure (the component the bundle configures), at the merge
-# commit of php2rust/symfony--mercure-rs PR 1.
-mercure = { package = "php2rust-symfony-mercure", git = "https://github.com/php2rust/symfony--mercure-rs", rev = "1f76ed931c8ed39d65e1341c44def0f81367fc87" }
+# symfony/mercure (the component the bundle configures), from
+# php2rust/symfony--mercure-rs.
+mercure = { package = "php2rust-symfony-mercure", git = "https://github.com/php2rust/symfony--mercure-rs", branch = "main" }
 
 # symfony/config (Configuration), dependency-injection (the extension and
 # the service constructors), http-foundation and http-kernel (Bundle,
-# DataCollector), http-client (the hubs' client, as a
-# service: its HttpClientObject needs both features) and finder (the
-# embedded bundle views), at the symfony--symfony-rs commit symfony--ux-rs pins.
-symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
-symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
-symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917", features = ["dependency-injection", "data-collector"] }
-symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
-symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
-symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
+# DataCollector), http-client (the hubs' client, as a service: its
+# HttpClientObject needs both features) and finder (the embedded bundle
+# views), from php2rust/symfony--symfony-rs.
+symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-http-client = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main", features = ["dependency-injection", "data-collector"] }
+symfony-http-foundation = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # The run-time services of the Mercure integration: the event dispatcher
 # (SetCookieSubscriber) and twig-bridge with Twig (the `mercure()` Twig
-# extension), at the revs symfony--ux-rs pins.
-symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917", features = ["dependency-injection"] }
-symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "97be7f92b2bc0473f9e6344ec7920e8db681d917" }
-twig = { package = "php2rust-twig", git = "https://github.com/php2rust/twigphp--Twig-rs", rev = "b86307de6f19a24373076b7e1ba0546651ee3623" }
+# extension).
+symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main", features = ["dependency-injection"] }
+symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+twig = { package = "php2rust-twig", git = "https://github.com/php2rust/twigphp--Twig-rs", branch = "main" }
 
 hmac = "0.13.0"
 sha2 = "0.11.3"
@@ -165,18 +165,3 @@ debug = "line-tables-only"
 
 [profile.test]
 debug = "line-tables-only"
-
-# One compatibility-tools rev for the whole build: crates from other
-# repositories pin their own rev; this patch replaces those crates with
-# the rev above, so Cargo builds one copy of php2rust-value. Move this rev
-# together with the [workspace.dependencies] rev. Cargo refuses a patch to
-# the same URL, so the patch uses the old repository name
-# compatibility-tools-rs, which GitHub redirects (301) to
-# php2rust/compatibility-tools: the same repository.
-[patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
-php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
-php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
-php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
-php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
