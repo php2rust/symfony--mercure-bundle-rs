@@ -12,7 +12,7 @@ use std::sync::Arc;
 use mercure::debug::traceable_hub::TraceableHub;
 use mercure::hub_interface::HubInterface as _;
 use mercure::jwt::static_token_provider::StaticTokenProvider;
-use mercure::mock_hub::MockHub;
+use mercure::mock_hub::{MockHub, MockHubOptions};
 use mercure::update::Update;
 use mercure_bundle::classes::{DISCOVERY, HUB, HUB_REGISTRY, UPDATE_HANDLER};
 use mercure_bundle::data_collector::mercure_data_collector::{
@@ -35,7 +35,7 @@ fn hub() -> Arc<MockHub> {
         "https://example.com/.well-known/mercure",
         Arc::new(StaticTokenProvider::new("token")),
         |update| Ok(format!("{}: {}", update.topics()[0], update.data())),
-        mercure::mock_hub::MockHubOptions::default(),
+        MockHubOptions::default(),
     ))
 }
 
@@ -86,7 +86,7 @@ fn the_discovery_service_adds_the_link_of_the_hub() {
         vec![HubObject::value(HUB, hub())],
     );
     let discovery = create(&mut container, DISCOVERY, vec![registry]);
-    let mut request = Request::create("https://example.com/", "GET").unwrap();
+    let mut request = Request::create("https://example.com/").unwrap();
     discovery_of(&discovery)
         .unwrap()
         .add_link(&mut request, None)
@@ -111,7 +111,7 @@ fn the_collector_gives_the_templates_its_data() {
     assert_eq!(MERCURE_DATA_COLLECTOR, service.as_object().unwrap().class());
 
     let mut collector = MercureDataCollector::new(vec![("default".to_owned(), traceable)]);
-    let request = Request::create("https://example.com/", "GET").unwrap();
+    let request = Request::create("https://example.com/").unwrap();
     collector.collect(&request, &Response::default(), None);
 
     // a profile read back from a storage has the same data

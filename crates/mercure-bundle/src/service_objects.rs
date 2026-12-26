@@ -519,15 +519,19 @@ fn new_update_handler(arguments: &PhpArray) -> DiResult<Value> {
 fn new_mercure_data_collector(arguments: &PhpArray) -> DiResult<Value> {
     let arguments = Arguments::new(MERCURE_DATA_COLLECTOR, "__construct", arguments);
     let hubs_value = arguments.get(0).cloned().unwrap_or_default();
-    let hubs = match &hubs_value {
-        Value::Array(hubs) => hubs.clone(),
+    let hubs: Vec<(Value, Value)> = match &hubs_value {
+        Value::Array(hubs) => hubs
+            .iter()
+            .map(|(key, hub)| (key.to_value(), hub.clone()))
+            .collect(),
         value => downcast::<RewindableGenerator>(value)
             .ok_or_else(|| arguments.error(0, "hubs", "Traversable|array", value))?
-            .to_array()?,
+            .get_iterator()
+            .collect::<DiResult<_>>()?,
     };
     let mut traceable = Vec::with_capacity(hubs.len());
-    for (key, hub) in hubs.iter() {
-        let name = key.to_value().to_php_string();
+    for (key, hub) in &hubs {
+        let name = key.to_php_string();
         let name = name.map_or_else(String::new, |s| s.to_string_lossy().into_owned());
         let hub =
             traceable_hub_of(hub).ok_or_else(|| arguments.error(0, "hubs", TRACEABLE_HUB, hub))?;
@@ -1071,9 +1075,8 @@ fn register_reflected_classes(registry: &mut ClassRegistry) {
     }
 }
 
-/// Declares to `registry` the constructors of the bundle's services and
-/// the interfaces their definitions name.
-pub fn register_classes(registry: &mut ClassRegistry) {
+/// The interfaces of the component's tokens and hubs.
+fn register_interfaces(registry: &mut ClassRegistry) {
     let create = MethodMetadata::public("create").with_parameters(vec![
         ParameterMetadata::new("grants", Some("array")).with_default(Value::Array(PhpArray::new())),
         ParameterMetadata::new("additionalClaims", Some("array"))
@@ -1088,6 +1091,12 @@ pub fn register_classes(registry: &mut ClassRegistry) {
     registry.add_class(
         ClassMetadata::interface(REMOTE_HUB_INTERFACE).with_interfaces(&[HUB_INTERFACE]),
     );
+}
+
+/// Declares to `registry` the constructors of the bundle's services and
+/// the interfaces their definitions name.
+pub fn register_classes(registry: &mut ClassRegistry) {
+    register_interfaces(registry);
 
     let constructors: [(&str, &[&str], Constructor); 14] = [
         (AUTHORIZATION, &[], new_authorization),
