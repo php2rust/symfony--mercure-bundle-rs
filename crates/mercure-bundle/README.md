@@ -23,7 +23,8 @@ claimed. The per-test status is in `parity/symfony/mercure-bundle.tsv`
 | The profiler template and icon | `src/Resources/views/` | Copied |
 
 The container creates the services through `service_objects`: PHP-object
-wrappers for hubs, the registry, token providers and factories, and
+wrappers for hubs, the registry, `Authorization`, `Discovery`, the
+message handler, the data collector, token providers and factories, and
 grants, and the constructors and static factories the definitions name.
 
 Differences from PHP:
@@ -33,9 +34,6 @@ Differences from PHP:
   present. ux-turbo's `Broadcaster` is looked up in the container's class
   registry; `MercureExtension::new(Some(false))` acts as if web-token is
   not installed.
-- `MercureDataCollector` is typed (a list of `TraceableHub`s) and is not
-  serialized into a profile.
-- Only the services the tests create have constructors (`HubRegistry`,
-  the hubs, token providers and factories, `Grant`, `TraceableHub`).
-  `Authorization`, `Discovery`, `SetCookieSubscriber`, `UpdateHandler`
-  and the Twig extension are declared for reflection only.
+- The services of ux-turbo (`TurboStreamListenRenderer`, `Broadcaster`)
+  have no constructor here: they are classes of ux-turbo, whose port
+  declares them.

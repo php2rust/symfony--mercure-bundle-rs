@@ -13,4 +13,5 @@ mod dependency_injection;
 mod fixtures;
 mod hub_factory_test;
 mod mercure_bundle_test;
+mod service_objects_test;
 mod support;
