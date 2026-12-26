@@ -26,6 +26,7 @@ use std::sync::Arc;
 
 use mercure::authorization::Authorization;
 use mercure::debug::traceable_hub::TraceableHub;
+use mercure::discovery::Discovery;
 use mercure::event_subscriber::set_cookie_subscriber::SetCookieSubscriber;
 use mercure::http::SharedHttpClient;
 use mercure::hub::Hub;
@@ -39,20 +40,28 @@ use mercure::jwt::static_token_provider::StaticTokenProvider;
 use mercure::jwt::token_factory_interface::{SharedTokenFactory, TokenFactoryInterface};
 use mercure::jwt::token_provider_interface::{SharedTokenProvider, TokenProviderInterface};
 use mercure::jwt::web_token_factory::WebTokenFactory;
+use mercure::messenger::update_handler::{Target, UpdateHandler};
 use mercure::twig::mercure_extension::MercureExtension as TwigMercureExtension;
+use mercure::update::Update;
 use mercure::{Error as MercureError, Grant, ProtocolVersion};
 use php_value::value::Thrown;
 use php_value::{PhpArray, PhpObject, Value};
 use symfony_dependency_injection::Result as DiResult;
+use symfony_dependency_injection::argument::RewindableGenerator;
 use symfony_dependency_injection::class_metadata::{
     ClassMetadata, ClassRegistry, MethodMetadata, ParameterMetadata,
 };
 use symfony_dependency_injection::exception::{Error as DiError, ErrorKind};
+use symfony_dependency_injection::object::downcast;
 use symfony_dependency_injection::service_object::call_method;
 use symfony_event_dispatcher::dependency_injection::CallableObject;
 use symfony_http_client::dependency_injection::services::HttpClientObject;
 use symfony_http_foundation::request_stack_object::RequestStackObject;
 use symfony_http_kernel::debug::services::StopwatchObject;
+use symfony_http_kernel::profiler::collector::collector;
+use symfony_http_kernel::profiler::services::{
+    COLLECTOR, collector_value, register_collector_class,
+};
 use symfony_twig_bridge::service::ExtensionObject;
 use twig::extension::Extension;
 
@@ -63,7 +72,9 @@ use crate::classes::{
     TOKEN_FACTORY_INTERFACE, TOKEN_PROVIDER_INTERFACE, TRACEABLE_HUB, TWIG_MERCURE_EXTENSION,
     UPDATE_HANDLER, WEB_TOKEN_FACTORY,
 };
-use crate::data_collector::mercure_data_collector::CLASS as MERCURE_DATA_COLLECTOR;
+use crate::data_collector::mercure_data_collector::{
+    CLASS as MERCURE_DATA_COLLECTOR, MercureDataCollector,
+};
 use crate::hub_factory::{self, CLASS as HUB_FACTORY, HubArguments};
 use crate::protocol_version::{case, from_case};
 
@@ -409,6 +420,126 @@ fn new_authorization(arguments: &PhpArray) -> DiResult<Value> {
     Ok(Value::new_object(AuthorizationObject(
         Authorization::with_options(registry, cookie_lifetime, cookie_same_site),
     )))
+}
+
+/// The `Discovery` service.
+#[derive(Debug, Clone)]
+pub struct DiscoveryObject(pub Discovery);
+
+/// The discovery helper a PHP value holds.
+pub fn discovery_of(value: &Value) -> Option<Discovery> {
+    value
+        .as_object()?
+        .downcast_ref::<DiscoveryObject>()
+        .map(|object| object.0.clone())
+}
+
+impl PhpObject for DiscoveryObject {
+    fn class(&self) -> &str {
+        DISCOVERY
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+}
+
+/// `new Discovery($registry)`.
+fn new_discovery(arguments: &PhpArray) -> DiResult<Value> {
+    let arguments = Arguments::new(DISCOVERY, "__construct", arguments);
+    let registry_value = arguments.get(0).cloned().unwrap_or_default();
+    let registry = hub_registry_of(&registry_value)
+        .ok_or_else(|| arguments.error(0, "registry", HUB_REGISTRY, &registry_value))?;
+    Ok(Value::new_object(DiscoveryObject(Discovery::new(registry))))
+}
+
+/// The message handler of a hub: Messenger calls its `__invoke()` with an
+/// `Update`.
+#[derive(Debug, Clone)]
+struct UpdateHandlerObject(UpdateHandler);
+
+impl PhpObject for UpdateHandlerObject {
+    fn class(&self) -> &str {
+        UPDATE_HANDLER
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["__invoke".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        if !name.eq_ignore_ascii_case("__invoke") {
+            return None;
+        }
+        let update = arguments.first().cloned().unwrap_or_default();
+        Some(
+            update
+                .as_object()
+                .and_then(|object| object.downcast_ref::<Update>())
+                .map_or_else(
+                    || {
+                        Err(Thrown::new(
+                            "TypeError",
+                            format!(
+                                "{UPDATE_HANDLER}::__invoke(): Argument #1 ($update) must be of type Symfony\\Component\\Mercure\\Update, {} given",
+                                update.debug_type()
+                            ),
+                            0,
+                        ))
+                    },
+                    |update| self.0.call(update).map(Value::from).map_err(|e| thrown(&e)),
+                ),
+        )
+    }
+}
+
+/// `new UpdateHandler($hub)`.
+fn new_update_handler(arguments: &PhpArray) -> DiResult<Value> {
+    let arguments = Arguments::new(UPDATE_HANDLER, "__construct", arguments);
+    let hub_value = arguments.get(0).cloned().unwrap_or_default();
+    let hub = hub_of(&hub_value).ok_or_else(|| {
+        arguments.error(
+            0,
+            "hub",
+            &format!("{HUB_INTERFACE}|Symfony\\Component\\Mercure\\PublisherInterface"),
+            &hub_value,
+        )
+    })?;
+    Ok(Value::new_object(UpdateHandlerObject(UpdateHandler::new(
+        Target::Hub(hub),
+    ))))
+}
+
+/// `new MercureDataCollector($hubs)`: the hubs are an iterable of the
+/// traceable hub services, by name.
+fn new_mercure_data_collector(arguments: &PhpArray) -> DiResult<Value> {
+    let arguments = Arguments::new(MERCURE_DATA_COLLECTOR, "__construct", arguments);
+    let hubs_value = arguments.get(0).cloned().unwrap_or_default();
+    let hubs = match &hubs_value {
+        Value::Array(hubs) => hubs.clone(),
+        value => downcast::<RewindableGenerator>(value)
+            .ok_or_else(|| arguments.error(0, "hubs", "Traversable|array", value))?
+            .to_array()?,
+    };
+    let mut traceable = Vec::with_capacity(hubs.len());
+    for (key, hub) in hubs.iter() {
+        let name = key.to_value().to_php_string();
+        let name = name.map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+        let hub =
+            traceable_hub_of(hub).ok_or_else(|| arguments.error(0, "hubs", TRACEABLE_HUB, hub))?;
+        traceable.push((name, hub));
+    }
+    Ok(collector_value(
+        MERCURE_DATA_COLLECTOR,
+        collector(Box::new(MercureDataCollector::new(traceable))),
+        COLLECTOR,
+        Vec::new(),
+        None,
+    ))
 }
 
 /// `Cookie::SAMESITE_STRICT`.
@@ -928,9 +1059,7 @@ fn static_method(name: &str, parameters: &[&str], f: Constructor) -> MethodMetad
 /// still reflects them (`ResolveClassPass` checks that a class-named
 /// service ID is a class).
 fn register_reflected_classes(registry: &mut ClassRegistry) {
-    let classes: [(&str, &[&str]); 4] = [
-        (DISCOVERY, &[]),
-        (UPDATE_HANDLER, &[]),
+    let classes: [(&str, &[&str]); 2] = [
         (HUB, &[REMOTE_HUB_INTERFACE, HUB_INTERFACE]),
         (FRANKEN_PHP_HUB, &[HUB_INTERFACE]),
     ];
@@ -940,7 +1069,6 @@ fn register_reflected_classes(registry: &mut ClassRegistry) {
     if registry.class(EVENT_SUBSCRIBER_INTERFACE).is_none() {
         registry.add_class(ClassMetadata::interface(EVENT_SUBSCRIBER_INTERFACE));
     }
-    registry.add_class(ClassMetadata::class(MERCURE_DATA_COLLECTOR));
 }
 
 /// Declares to `registry` the constructors of the bundle's services and
@@ -961,8 +1089,15 @@ pub fn register_classes(registry: &mut ClassRegistry) {
         ClassMetadata::interface(REMOTE_HUB_INTERFACE).with_interfaces(&[HUB_INTERFACE]),
     );
 
-    let constructors: [(&str, &[&str], Constructor); 11] = [
+    let constructors: [(&str, &[&str], Constructor); 14] = [
         (AUTHORIZATION, &[], new_authorization),
+        (DISCOVERY, &[], new_discovery),
+        (UPDATE_HANDLER, &[], new_update_handler),
+        (
+            MERCURE_DATA_COLLECTOR,
+            COLLECTOR,
+            new_mercure_data_collector,
+        ),
         (
             SET_COOKIE_SUBSCRIBER,
             &[EVENT_SUBSCRIBER_INTERFACE],
@@ -1011,6 +1146,10 @@ pub fn register_classes(registry: &mut ClassRegistry) {
     }
 
     register_reflected_classes(registry);
+    register_collector_class(
+        MERCURE_DATA_COLLECTOR,
+        Arc::new(|data| Box::new(MercureDataCollector::from_serialized(data))),
+    );
 
     registry.add_class(
         ClassMetadata::class(WEB_TOKEN_FACTORY)

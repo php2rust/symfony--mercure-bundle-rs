@@ -31,6 +31,8 @@ symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", bran
 # (SetCookieSubscriber) and twig-bridge with Twig (the `mercure()` Twig
 # extension).
 symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main", features = ["dependency-injection"] }
+# The stopwatch of the traceable hubs (the tests).
+symfony-stopwatch = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 twig = { package = "php2rust-twig", git = "https://github.com/php2rust/twigphp--Twig-rs", branch = "main" }
 
