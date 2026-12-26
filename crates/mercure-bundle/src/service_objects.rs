@@ -20,9 +20,9 @@
 )]
 
 use std::any::Any;
-use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::{fmt, iter};
 
 use mercure::authorization::Authorization;
 use mercure::debug::traceable_hub::TraceableHub;
@@ -1070,8 +1070,11 @@ fn register_reflected_classes(registry: &mut ClassRegistry) {
     for (class, interfaces) in classes {
         registry.add_class(ClassMetadata::class(class).with_interfaces(interfaces));
     }
-    if registry.class(EVENT_SUBSCRIBER_INTERFACE).is_none() {
-        registry.add_class(ClassMetadata::interface(EVENT_SUBSCRIBER_INTERFACE));
+    let interfaces = iter::once(&EVENT_SUBSCRIBER_INTERFACE).chain(COLLECTOR);
+    for interface in interfaces {
+        if registry.class(interface).is_none() {
+            registry.add_class(ClassMetadata::interface(interface));
+        }
     }
 }
 
