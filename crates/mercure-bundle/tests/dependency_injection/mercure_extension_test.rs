@@ -16,7 +16,7 @@ use mercure_bundle::dependency_injection::mercure_extension::MercureExtension;
 use mercure_bundle::event_listener::clear_subscriber_cookie_on_logout_listener::CLASS as CLEAR_COOKIE_LISTENER;
 use mercure_bundle::hub_factory::CLASS as HUB_FACTORY;
 use mercure_bundle::protocol_version::case;
-use php_value::{PhpArray, Value, base64, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, Value, base64, php_array};
 use rstest::rstest;
 use sha2::Sha256;
 use symfony_dependency_injection::definition::Definition;

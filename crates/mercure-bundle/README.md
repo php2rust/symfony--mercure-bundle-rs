@@ -1,6 +1,6 @@
-# php2rust-symfony-mercure-bundle
+# php2rs-rustfony-mercure-bundle
 
-Private workspace crate (library name `mercure_bundle`): a port of
+The crate `php2rs-rustfony-mercure-bundle` (library name `mercure_bundle`): a port of
 [symfony/mercure-bundle](https://github.com/symfony/mercure-bundle) 0.7.0
 (`04336923`), the bundle that configures [Mercure](https://mercure.rocks)
 hubs in a Symfony application. It runs on php2rust's Symfony

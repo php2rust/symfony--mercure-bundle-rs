@@ -3,7 +3,7 @@
 use mercure_bundle::classes::AUTHORIZATION;
 use mercure_bundle::dependency_injection::mercure_extension::MercureExtension;
 use mercure_bundle::mercure_bundle::MercureBundle;
-use php_value::{PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use symfony_dependency_injection::ContainerBuilder;
 use symfony_dependency_injection::kernel::BundleInterface;
 

@@ -7,7 +7,7 @@
 //! Upstream: symfony/mercure-bundle src/DependencyInjection/Configuration.php
 
 use mercure::ProtocolVersion;
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 use symfony_config::definition::DEFAULT_DEPRECATION_MESSAGE;
 use symfony_config::definition::builder::{
     ArrayNodeDefinition, EnumNodeDefinition, NodeBuilder, TreeBuilder,
@@ -200,7 +200,11 @@ fn jwt_node() -> Result<ArrayNodeDefinition, Error> {
     let node = ArrayNodeDefinition::new("jwt");
     node.before_normalization()
         .if_string()
-        .then(|token| Ok(Value::Array(php_value::php_array!["value" => token])))
+        .then(|token| {
+            Ok(Value::Array(
+                php2rs_compatibility_tools::value::php_array!["value" => token],
+            ))
+        })
         .end()?;
     node.info("JSON Web Token configuration.");
     let children = node.children();

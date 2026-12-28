@@ -19,7 +19,7 @@
 //! Upstream: symfony/mercure-bundle src/DependencyInjection/MercureExtension.php
 
 use mercure::ProtocolVersion;
-use php_value::{Key, PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
 use symfony_config::ConfigurationInterface;
 use symfony_dependency_injection::argument::IteratorArgument;
 #[cfg(feature = "security-http")]

@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-symfony-mercure-bundle"
-version = "0.1.0"
+name = "php2rs-rustfony-mercure-bundle"
+# This crate's own version, then the version of symfony/mercure-bundle it ports.
+version = "0.1.0+0.7.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of symfony/mercure-bundle: configures Mercure hubs, their JWT providers and factories, the Twig mercure() function and the profiler data collector"
+description = "Unofficial Rust port of symfony/mercure-bundle: configures Mercure hubs, their JWT providers and factories, the Twig mercure() function and the profiler data collector. Not affiliated with or endorsed by Symfony SAS"
+repository = "https://github.com/php2rust/symfony--mercure-bundle-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "symfony", "mercure", "bundle"]
+include = ["/src", "/views", "/README.md", "/LICENSE*"]
 autotests = false
 
 [lib]
@@ -23,7 +30,7 @@ security-http = ["dep:symfony-security-http"]
 
 [dependencies]
 mercure = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
 symfony-http-client = { workspace = true }

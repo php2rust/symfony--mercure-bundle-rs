@@ -19,7 +19,7 @@ This repository ports symfony/mercure-bundle (the Symfony MercureBundle) to Rust
 
 - No PHP source code (php-src) in this repository. The upstream packages'
   source and tests (MIT) are the specification. PHP's own behaviour belongs
-  in php2rust-compatibility-tools (php2rust-value), learned from the oracle.
+  in php2rs-compatibility-tools (module `value`), learned from the oracle.
 - Copy behaviour, not style. Use upstream's message texts; never reword
   one. If PHP's behaviour cannot be kept, stop and ask the owner.
 - Use existing Rust crates where they do the same job as a PHP library;
