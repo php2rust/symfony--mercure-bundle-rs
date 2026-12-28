@@ -5,7 +5,7 @@
 use mercure::ProtocolVersion;
 use mercure_bundle::dependency_injection::configuration::Configuration;
 use mercure_bundle::protocol_version::case;
-use php_value::{PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use rstest::rstest;
 use symfony_config::{Error, Processor};
 

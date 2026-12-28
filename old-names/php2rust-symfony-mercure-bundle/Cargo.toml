@@ -1,0 +1,17 @@
+[package]
+name = "php2rust-symfony-mercure-bundle"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-rustfony-mercure-bundle; use that crate instead"
+
+[features]
+default = ["security-http"]
+security-http = ["php2rs-rustfony-mercure-bundle/security-http"]
+
+[dependencies]
+php2rs-rustfony-mercure-bundle = { path = "../../crates/mercure-bundle", default-features = false }
+
+[lints]
+workspace = true

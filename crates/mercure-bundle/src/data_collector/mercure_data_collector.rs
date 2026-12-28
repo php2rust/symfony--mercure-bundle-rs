@@ -16,8 +16,8 @@ use std::sync::Arc;
 
 use mercure::debug::Message;
 use mercure::debug::traceable_hub::TraceableHub;
-use php_value::object::GenericObject;
-use php_value::{Key, PhpArray, PhpObject as _, Value, php_array};
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject as _, Value, php_array};
 use symfony_http_foundation::request::Request;
 use symfony_http_foundation::response::Response;
 use symfony_http_kernel::data_collector::{DataCollector, DataCollectorInterface};

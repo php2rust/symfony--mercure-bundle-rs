@@ -9,7 +9,7 @@ use std::fmt;
 use mercure::authorization::Authorization;
 use mercure::hub_registry::HubRegistry;
 use mercure::{Error, Result as MercureResult};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_event_dispatcher::{
     Callable, EventDispatcherInterface, EventObject, Throwable, UndefinedMethod,
 };

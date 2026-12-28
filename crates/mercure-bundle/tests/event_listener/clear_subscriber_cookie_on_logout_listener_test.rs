@@ -20,7 +20,7 @@ use mercure::{Error, Grant, ProtocolVersion};
 use mercure_bundle::event_listener::clear_subscriber_cookie_on_logout_listener::{
     CLASS, ClearSubscriberCookieOnLogoutListener,
 };
-use php_value::{Handle, PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{Handle, PhpArray, Value, php_array};
 use symfony_dependency_injection::InvalidBehavior;
 use symfony_dependency_injection::loader::{lock, shared};
 use symfony_event_dispatcher::dependency_injection::callable_of;

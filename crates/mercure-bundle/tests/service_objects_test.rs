@@ -19,7 +19,7 @@ use mercure_bundle::data_collector::mercure_data_collector::{
     CLASS as MERCURE_DATA_COLLECTOR, MercureDataCollector,
 };
 use mercure_bundle::service_objects::{HubObject, discovery_of};
-use php_value::{PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use symfony_dependency_injection::{ContainerBuilder, InvalidBehavior};
 use symfony_http_foundation::request::Request;
 use symfony_http_foundation::response::Response;

@@ -10,9 +10,9 @@
 use std::sync::OnceLock;
 
 use mercure::protocol_version::ProtocolVersion;
-use php_value::constants::Registry;
-use php_value::object::EnumCase;
-use php_value::{PhpObject, Value};
+use php2rs_compatibility_tools::value::constants::Registry;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{PhpObject, Value};
 
 /// `ProtocolVersion::class`.
 pub const CLASS: &str = "Symfony\\Component\\Mercure\\ProtocolVersion";

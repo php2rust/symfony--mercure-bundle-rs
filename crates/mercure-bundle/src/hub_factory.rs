@@ -22,7 +22,7 @@ use mercure::jwt::factory_token_provider::FactoryTokenProvider;
 use mercure::jwt::token_factory_interface::SharedTokenFactory;
 use mercure::jwt::token_provider_interface::SharedTokenProvider;
 use mercure::{Error, Grant, ProtocolVersion, Result};
-use php_value::{PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 
 /// `HubFactory::class`.
 pub const CLASS: &str = "Symfony\\Bundle\\MercureBundle\\HubFactory";

@@ -18,7 +18,7 @@ use mercure::jwt::token_provider_interface::TokenProviderInterface;
 use mercure::update::Update;
 use mercure::{Grant, ProtocolVersion};
 use mercure_bundle::hub_factory::{self, HubArguments};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use rstest::rstest;
 
 #[test]

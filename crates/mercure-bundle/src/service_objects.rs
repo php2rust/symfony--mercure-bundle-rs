@@ -44,8 +44,8 @@ use mercure::messenger::update_handler::{Target, UpdateHandler};
 use mercure::twig::mercure_extension::MercureExtension as TwigMercureExtension;
 use mercure::update::Update;
 use mercure::{Error as MercureError, Grant, ProtocolVersion};
-use php_value::value::Thrown;
-use php_value::{PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::value::Thrown;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
 use symfony_dependency_injection::Result as DiResult;
 use symfony_dependency_injection::argument::RewindableGenerator;
 use symfony_dependency_injection::class_metadata::{

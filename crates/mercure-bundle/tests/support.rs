@@ -13,7 +13,7 @@ use mercure::hub_registry::HubRegistry;
 use mercure_bundle::classes::HUB_REGISTRY;
 use mercure_bundle::dependency_injection::mercure_extension::MercureExtension;
 use mercure_bundle::service_objects::{hub_registry_of, register_classes};
-use php_value::{PhpArray, Value, base64};
+use php2rs_compatibility_tools::value::{PhpArray, Value, base64};
 use symfony_dependency_injection::class_metadata::{ClassMetadata, ClassRegistry};
 use symfony_dependency_injection::extension::ExtensionInterface;
 use symfony_dependency_injection::loader::{SharedContainer, lock, shared};
@@ -46,7 +46,8 @@ pub fn load_into(
 /// A container with `kernel.debug` and the extension loaded with
 /// `config`.
 pub fn load(config: PhpArray, debug: bool) -> ContainerBuilder {
-    let mut container = container(&php_value::php_array!["kernel.debug" => debug]);
+    let mut container =
+        container(&php2rs_compatibility_tools::value::php_array!["kernel.debug" => debug]);
     load_into(&MercureExtension::default(), config, &mut container).unwrap();
     container
 }
