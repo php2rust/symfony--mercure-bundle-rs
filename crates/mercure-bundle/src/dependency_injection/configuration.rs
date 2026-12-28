@@ -12,7 +12,7 @@ use symfony_config::definition::DEFAULT_DEPRECATION_MESSAGE;
 use symfony_config::definition::builder::{
     ArrayNodeDefinition, EnumNodeDefinition, NodeBuilder, TreeBuilder,
 };
-use symfony_config::{ConfigurationInterface, Error};
+use symfony_config::{Class, ConfigurationInterface, Error};
 
 use crate::protocol_version::{self, from_case};
 
@@ -34,16 +34,12 @@ pub(crate) fn lookup<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
         .try_fold(value, |value, key| value.as_array()?.get(&Key::from(*key)))
 }
 
-/// `ProtocolVersion::V1 !== $v['protocol_version']`.
-fn not_v1(value: &Value) -> bool {
-    lookup(value, &["protocol_version"]).and_then(from_case) != Some(ProtocolVersion::V1)
-}
-
 /// The validation rules of a hub, in upstream's order: the condition and
 /// the message of each `->validate()->ifTrue(...)->thenInvalid(...)`.
+/// "jwt", "publisher" and "subscriber" validate their own options.
 type Rule = (fn(&Value) -> bool, &'static str);
 
-const HUB_RULES: [Rule; 13] = [
+const HUB_RULES: [Rule; 3] = [
     (
         |v| {
             (isset(v, &["jwt"]) || isset(v, &["jwt_provider"]))
@@ -64,65 +60,28 @@ const HUB_RULES: [Rule; 13] = [
         |v| isset(v, &["jwt"]) && isset(v, &["jwt_provider"]),
         "\"jwt\" and \"jwt_provider\" cannot be used together.",
     ),
-    (
-        |v| isset(v, &["jwt", "value"]) && isset(v, &["jwt", "provider"]),
-        "\"jwt.value\" and \"jwt.provider\" cannot be used together.",
-    ),
-    (
-        |v| {
-            isset(v, &["jwt"])
-                && ["value", "provider", "factory", "secret", "jwks_uri"]
-                    .iter()
-                    .all(|key| !isset(v, &["jwt", key]))
-        },
-        "You must specify at least one of \"jwt.value\", \"jwt.provider\", \"jwt.factory\", \"jwt.secret\", and \"jwt.jwks_uri\".",
-    ),
-    (
-        |v| isset(v, &["jwt", "secret"]) && isset(v, &["jwt", "jwks_uri"]),
-        "\"jwt.secret\" and \"jwt.jwks_uri\" cannot be used together.",
-    ),
-    (
-        |v| isset(v, &["jwt", "jwks_uri"]) && not_v1(v),
-        "\"jwt.jwks_uri\" requires \"protocol_version: 1.0\", as it is only supported by WebTokenFactory.",
-    ),
-    (
-        |v| {
-            isset(v, &["publisher"])
-                && ["value", "provider", "factory", "secret", "jwks_uri"]
-                    .iter()
-                    .all(|key| !isset(v, &["publisher", key]))
-        },
-        "You must specify at least one of \"publisher.value\", \"publisher.provider\", \"publisher.factory\", \"publisher.secret\", and \"publisher.jwks_uri\".",
-    ),
-    (
-        |v| isset(v, &["publisher", "value"]) && isset(v, &["publisher", "provider"]),
-        "\"publisher.value\" and \"publisher.provider\" cannot be used together.",
-    ),
-    (
-        |v| isset(v, &["publisher", "secret"]) && isset(v, &["publisher", "jwks_uri"]),
-        "\"publisher.secret\" and \"publisher.jwks_uri\" cannot be used together.",
-    ),
-    (
-        |v| {
-            isset(v, &["subscriber"])
-                && ["factory", "secret", "jwks_uri"]
-                    .iter()
-                    .all(|key| !isset(v, &["subscriber", key]))
-        },
-        "You must specify at least one of \"subscriber.factory\", \"subscriber.secret\", and \"subscriber.jwks_uri\".",
-    ),
-    (
-        |v| isset(v, &["subscriber", "secret"]) && isset(v, &["subscriber", "jwks_uri"]),
-        "\"subscriber.secret\" and \"subscriber.jwks_uri\" cannot be used together.",
-    ),
-    (
-        |v| {
-            (isset(v, &["publisher", "jwks_uri"]) || isset(v, &["subscriber", "jwks_uri"]))
-                && not_v1(v)
-        },
-        "\"publisher.jwks_uri\"/\"subscriber.jwks_uri\" require \"protocol_version: 1.0\", as they are only supported by WebTokenFactory.",
-    ),
 ];
+
+/// `ProtocolVersion::V1 !== $v['protocol_version']`.
+fn not_v1(value: &Value) -> bool {
+    lookup(value, &["protocol_version"]).and_then(from_case) != Some(ProtocolVersion::V1)
+}
+
+/// The hub's last rule, for a protocol version before 1.0: "`jwks_uri`"
+/// needs `WebTokenFactory`.
+fn reject_jwks_uri(hub: Value) -> Result<Value, Error> {
+    for key in ["jwt", "publisher", "subscriber"] {
+        if isset(&hub, &[key, "jwks_uri"]) {
+            return Err(Error::new(
+                Class::InvalidArgument,
+                format!(
+                    "\"{key}.jwks_uri\" requires \"protocol_version: 1.0\", as it is only supported by WebTokenFactory."
+                ),
+            ));
+        }
+    }
+    Ok(hub)
+}
 
 impl ConfigurationInterface for Configuration {
     /// `getConfigTreeBuilder()`.
@@ -175,11 +134,18 @@ impl ConfigurationInterface for Configuration {
                 .then_invalid(message)
                 .end()?;
         }
+        hub.validate()
+            .if_true_with(not_v1)
+            .then(reject_jwks_uri)
+            .end()?;
 
         root.scalar_node("default_hub")?;
         root.integer_node("default_cookie_lifetime")?
             .default_null()?
             .info("Default lifetime of the cookie containing the JWT, in seconds. Defaults to the value of \"framework.session.cookie_lifetime\".");
+        root.boolean_node("clear_cookie_on_logout")?
+            .default_true()?
+            .info("Clear the subscriber authorization cookie of every hub when the user logs out. Requires \"symfony/security-http\".");
         root.boolean_node("enable_profiler")?
             .info("Enable Symfony Web Profiler integration.")
             .set_deprecated("symfony/mercure-bundle", "0.3", DEFAULT_DEPRECATION_MESSAGE);
@@ -206,7 +172,14 @@ fn publisher_node() -> Result<ArrayNodeDefinition, Error> {
         "A list of topics to allow publishing to when using the given factory to generate the JWT.",
     )?;
 
-    add_signing_nodes(node)
+    forbid_together(&node, "publisher", "value", "provider")?;
+    require_one_of(
+        &node,
+        "publisher",
+        &["value", "provider", "factory", "secret", "jwks_uri"],
+    )?;
+
+    add_signing_nodes(node, "publisher")
 }
 
 /// `subscriberNode()`.
@@ -217,7 +190,9 @@ fn subscriber_node() -> Result<ArrayNodeDefinition, Error> {
         .scalar_node("factory")?
         .info("The ID of a service implementing TokenFactoryInterface, used to create the JSON Web Tokens.");
 
-    add_signing_nodes(node)
+    require_one_of(&node, "subscriber", &["factory", "secret", "jwks_uri"])?;
+
+    add_signing_nodes(node, "subscriber")
 }
 
 /// `jwtNode()`.
@@ -249,7 +224,14 @@ fn jwt_node() -> Result<ArrayNodeDefinition, Error> {
         "A list of topics to allow subscribing to when using the given factory to generate the JWT.",
     )?;
 
-    add_signing_nodes(node)
+    forbid_together(&node, "jwt", "value", "provider")?;
+    require_one_of(
+        &node,
+        "jwt",
+        &["value", "provider", "factory", "secret", "jwks_uri"],
+    )?;
+
+    add_signing_nodes(node, "jwt")
 }
 
 /// `->arrayNode($name)->beforeNormalization()->castToArray()->end()
@@ -262,8 +244,10 @@ fn topics_node<P: Clone>(children: &NodeBuilder<P>, name: &str, info: &str) -> R
     Ok(())
 }
 
-/// `addSigningNodes($node)`.
-fn add_signing_nodes(node: ArrayNodeDefinition) -> Result<ArrayNodeDefinition, Error> {
+/// `addSigningNodes($node, $name)`.
+fn add_signing_nodes(node: ArrayNodeDefinition, name: &str) -> Result<ArrayNodeDefinition, Error> {
+    forbid_together(&node, name, "secret", "jwks_uri")?;
+
     let children = node.children();
     children
         .scalar_node("secret")?
@@ -286,6 +270,47 @@ fn add_signing_nodes(node: ArrayNodeDefinition) -> Result<ArrayNodeDefinition, E
     claims.info("Additional claims for the JWT built when using \"secret\" or \"jwks_uri\", e.g. \"iss\"/\"sub\"/\"client_id\", required by RFC 9068 access tokens under \"protocol_version: 1.0\". \"aud\" defaults to this hub's \"public_url\" (or \"url\"), plus \"url\" for the publisher token, which is sent there: a 1.0 hub derives its expected audience from each request unless it pins its \"resource_identifier\".");
 
     Ok(node)
+}
+
+/// `requireOneOf($node, $name, ...$options)`.
+fn require_one_of(
+    node: &ArrayNodeDefinition,
+    name: &str,
+    options: &'static [&'static str],
+) -> Result<(), Error> {
+    let quoted: Vec<String> = options
+        .iter()
+        .map(|option| format!("\"{name}.{option}\""))
+        .collect();
+    let (last, first) = quoted
+        .split_last()
+        .map_or(("", &[][..]), |(last, first)| (last.as_str(), first));
+    let message = format!(
+        "You must specify at least one of {}, and {last}.",
+        first.join(", ")
+    );
+
+    node.validate()
+        .if_true_with(|v: &Value| !options.iter().any(|option| isset(v, &[option])))
+        .then_invalid(message)
+        .end()?;
+    Ok(())
+}
+
+/// `forbidTogether($node, $name, $option, $otherOption)`.
+fn forbid_together(
+    node: &ArrayNodeDefinition,
+    name: &str,
+    option: &'static str,
+    other_option: &'static str,
+) -> Result<(), Error> {
+    node.validate()
+        .if_true_with(move |v: &Value| isset(v, &[option]) && isset(v, &[other_option]))
+        .then_invalid(format!(
+            "\"{name}.{option}\" and \"{name}.{other_option}\" cannot be used together."
+        ))
+        .end()?;
+    Ok(())
 }
 
 /// `protocolVersionNode()`.

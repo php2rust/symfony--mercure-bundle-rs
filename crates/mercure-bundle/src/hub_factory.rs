@@ -3,8 +3,7 @@
 //!
 //! This cannot be done while the container is built: `url` usually comes
 //! from an environment variable, which is still an unresolved placeholder
-//! at that point, and `FrankenPHP` only defines `mercure_publish()` when
-//! serving a request (here: [`mercure::franken_php_hub::define_mercure_publish`]).
+//! at that point.
 //!
 //! Upstream: symfony/mercure-bundle src/HubFactory.php
 
@@ -15,7 +14,7 @@
 
 use std::sync::Arc;
 
-use mercure::franken_php_hub::{FrankenPhpHub, mercure_publish_exists};
+use mercure::franken_php_hub::FrankenPhpHub;
 use mercure::http::SharedHttpClient;
 use mercure::hub::{Hub, HubOptions};
 use mercure::hub_interface::SharedHub;
@@ -73,12 +72,8 @@ pub fn create(arguments: HubArguments) -> Result<SharedHub> {
         return Ok(Arc::new(hub));
     }
 
-    if !mercure_publish_exists() {
-        return Err(Error::logic(
-            "No \"url\" is configured for this hub, which selects FrankenPHP's built-in Mercure hub, but the mercure_publish() function it publishes through is not available. Enable the \"mercure\" directive of your FrankenPHP server, or set the \"url\" option to the hub to publish to.",
-        ));
-    }
-
+    // mercure_publish() isn't checked: hubs are also built under the CLI,
+    // where FrankenPHP doesn't define it
     let Some(public_url) = arguments.public_url.filter(|url| !url.is_empty()) else {
         return Err(Error::logic(
             "FrankenPHP's built-in Mercure hub needs the URL browsers subscribe to: set the \"public_url\" option.",

@@ -10,17 +10,16 @@
 use std::any::Any;
 use std::sync::{Arc, Mutex};
 
-use mercure::franken_php_hub::{FrankenPhpHub, mercure_publish_exists};
+use mercure::franken_php_hub::FrankenPhpHub;
 use mercure::hub::Hub;
 use mercure::jwt::static_token_provider::StaticTokenProvider;
 use mercure::jwt::token_factory_interface::TokenFactoryInterface;
 use mercure::jwt::token_provider_interface::TokenProviderInterface;
+use mercure::update::Update;
 use mercure::{Grant, ProtocolVersion};
 use mercure_bundle::hub_factory::{self, HubArguments};
 use php_value::{PhpArray, Value};
 use rstest::rstest;
-
-use crate::fixtures::mercure_publish;
 
 #[test]
 fn testUrlSelectsARemoteHub() {
@@ -67,31 +66,7 @@ fn testUrlWithoutATokenProviderThrows() {
 #[rstest]
 #[case::unset(None)]
 #[case::empty_environment_variable(Some(""))]
-fn testAnEmptyUrlWithoutFrankenPhpThrows(#[case] url: Option<&str>) {
-    assert!(!mercure_publish_exists());
-
-    let error = hub_factory::create(HubArguments {
-        url: url.map(str::to_owned),
-        public_url: Some("https://example.com/.well-known/mercure".to_owned()),
-        protocol_version: Some(ProtocolVersion::Legacy),
-        ..HubArguments::default()
-    })
-    .unwrap_err();
-
-    assert!(error.is_instance_of("LogicException"));
-    assert!(
-        error
-            .message()
-            .contains("the mercure_publish() function it publishes through is not available")
-    );
-}
-
-#[rstest]
-#[case::unset(None)]
-#[case::empty_environment_variable(Some(""))]
 fn testAnEmptyUrlSelectsTheBuiltinHub(#[case] url: Option<&str>) {
-    mercure_publish::require();
-
     let hub = hub_factory::create(HubArguments {
         url: url.map(str::to_owned),
         public_url: Some("https://example.com/.well-known/mercure".to_owned()),
@@ -108,10 +83,39 @@ fn testAnEmptyUrlSelectsTheBuiltinHub(#[case] url: Option<&str>) {
     assert_eq!(hub.public_url(), "https://example.com/.well-known/mercure");
 }
 
+/// Creating the built-in hub must not need `FrankenPHP`: `HubRegistry`
+/// creates every hub, also under the CLI (e.g. for the Twig extension
+/// during cache:warmup). Only publishing does.
+#[test]
+fn testTheBuiltinHubOnlyNeedsFrankenPhpToPublish() {
+    let hub = hub_factory::create(HubArguments {
+        public_url: Some("https://example.com/.well-known/mercure".to_owned()),
+        protocol_version: Some(ProtocolVersion::Legacy),
+        ..HubArguments::default()
+    })
+    .unwrap();
+
+    let error = hub
+        .publish(&Update::new(
+            "https://example.com/books/1",
+            "data",
+            false,
+            None,
+            None,
+            None,
+        ))
+        .unwrap_err();
+
+    assert!(error.is_instance_of("Symfony\\Component\\Mercure\\Exception\\RuntimeException"));
+    assert!(
+        error
+            .message()
+            .contains("The mercure_publish() function is not available")
+    );
+}
+
 #[test]
 fn testTheBuiltinHubWithoutAPublicUrlThrows() {
-    mercure_publish::require();
-
     let error = hub_factory::create(HubArguments {
         protocol_version: Some(ProtocolVersion::Legacy),
         ..HubArguments::default()

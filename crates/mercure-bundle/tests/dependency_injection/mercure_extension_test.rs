@@ -13,6 +13,7 @@ use mercure_bundle::classes::{
     GRANT, LCOBUCCI_FACTORY, REMOTE_HUB_INTERFACE, STATIC_TOKEN_PROVIDER, WEB_TOKEN_FACTORY,
 };
 use mercure_bundle::dependency_injection::mercure_extension::MercureExtension;
+use mercure_bundle::event_listener::clear_subscriber_cookie_on_logout_listener::CLASS as CLEAR_COOKIE_LISTENER;
 use mercure_bundle::hub_factory::CLASS as HUB_FACTORY;
 use mercure_bundle::protocol_version::case;
 use php_value::{PhpArray, Value, base64, php_array};
@@ -21,6 +22,7 @@ use sha2::Sha256;
 use symfony_dependency_injection::definition::Definition;
 use symfony_dependency_injection::reference::Reference;
 use symfony_dependency_injection::{ContainerBuilder, InvalidBehavior};
+use symfony_security_http::event::LogoutEvent;
 
 use crate::support::{
     argument, audience, compiled_registry, container, has_alias, load, load_into,
@@ -1359,4 +1361,43 @@ fn testExtensionSharedSecretOptimization() {
         &container,
         &alias("Jwt\\TokenFactoryInterface", "default")
     ));
+}
+
+#[test]
+fn testClearsTheSubscriberCookieOnLogoutByDefault() {
+    let container = load(
+        php_array!["hubs" => php_array![
+            "default" => php_array!["url" => "https://demo.mercure.rocks/hub", "jwt" => JWT],
+        ]],
+        false,
+    );
+
+    assert!(container.has_definition(CLEAR_COOKIE_LISTENER));
+    let tags = container
+        .get_definition(CLEAR_COOKIE_LISTENER)
+        .unwrap()
+        .tag("kernel.event_listener");
+    assert!(Value::Array(tags).identical(&Value::Array(PhpArray::list([
+        Value::Array(php_array!["event" => LogoutEvent::CLASS, "method" => "onLogout"]),
+        Value::Array(php_array![
+            "event" => "kernel.response",
+            "method" => "onKernelResponse",
+            "priority" => -20,
+        ]),
+    ]))));
+}
+
+#[test]
+fn testClearCookieOnLogoutCanBeDisabled() {
+    let container = load(
+        php_array![
+            "hubs" => php_array![
+                "default" => php_array!["url" => "https://demo.mercure.rocks/hub", "jwt" => JWT],
+            ],
+            "clear_cookie_on_logout" => false,
+        ],
+        false,
+    );
+
+    assert!(!container.has_definition(CLEAR_COOKIE_LISTENER));
 }

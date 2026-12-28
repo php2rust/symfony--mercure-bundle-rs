@@ -2,6 +2,7 @@
 //!
 //! It registers the hubs, their token providers and factories, the hub
 //! registry, `Authorization`, `Discovery`, the cookie subscriber, the
+//! listener that clears the cookies on logout, the
 //! Twig extension and, with the profiler, the traceable hubs and the data
 //! collector.
 //!
@@ -9,7 +10,8 @@
 //! `Twig\Environment` and the Twig `MercureExtension` are dependencies
 //! of this crate, so they exist; web-token's `JWK` is the stand-in of
 //! symfony--mercure-rs, so it exists too (the constructor argument still
-//! overrides the check, as upstream's tests use it). symfony/stopwatch's
+//! overrides the check, as upstream's tests use it). symfony/security-http's
+//! `LogoutEvent` exists with the feature `security-http`. symfony/stopwatch's
 //! `Stopwatch` and symfony/ux-turbo's `Broadcaster` exist when the
 //! container's class registry has them, as installing the package does
 //! in PHP.
@@ -20,12 +22,18 @@ use mercure::ProtocolVersion;
 use php_value::{Key, PhpArray, Value, php_array};
 use symfony_config::ConfigurationInterface;
 use symfony_dependency_injection::argument::IteratorArgument;
+#[cfg(feature = "security-http")]
+use symfony_dependency_injection::argument::ServiceClosureArgument;
 use symfony_dependency_injection::container_interface::InvalidBehavior;
 use symfony_dependency_injection::definition::Definition;
 use symfony_dependency_injection::exception::{Error, ErrorKind};
 use symfony_dependency_injection::extension::{Extension, ExtensionInterface};
 use symfony_dependency_injection::reference::Reference;
 use symfony_dependency_injection::{ContainerBuilder, Result};
+#[cfg(feature = "security-http")]
+use symfony_http_kernel::http_kernel::KernelEvents;
+#[cfg(feature = "security-http")]
+use symfony_security_http::event::LogoutEvent;
 
 use super::configuration::{CLASS as CONFIGURATION, Configuration, isset, lookup};
 use crate::classes::{
@@ -36,6 +44,8 @@ use crate::classes::{
     TURBO_STREAM_LISTEN_RENDERER, TWIG_MERCURE_EXTENSION, UPDATE_HANDLER, WEB_TOKEN_FACTORY,
 };
 use crate::data_collector::mercure_data_collector::CLASS as MERCURE_DATA_COLLECTOR;
+#[cfg(feature = "security-http")]
+use crate::event_listener::clear_subscriber_cookie_on_logout_listener::CLASS as CLEAR_SUBSCRIBER_COOKIE_ON_LOGOUT_LISTENER;
 use crate::hub_factory::CLASS as HUB_FACTORY;
 use crate::protocol_version::from_case;
 
@@ -101,7 +111,7 @@ impl MercureExtension {
 
     /// `load($configs, $container)`.
     #[expect(clippy::too_many_lines, reason = "one upstream method")]
-    fn do_load(&self, configs: &[PhpArray], container: &mut ContainerBuilder) -> Result<()> {
+    fn do_load(&self, configs: &[Value], container: &mut ContainerBuilder) -> Result<()> {
         let config = Value::Array(self.base.process_configuration(&Configuration, configs)?);
         let hubs_config = match lookup(&config, &["hubs"]) {
             Some(Value::Array(hubs)) if !hubs.is_empty() => hubs.clone(),
@@ -438,6 +448,34 @@ impl MercureExtension {
             .register(SET_COOKIE_SUBSCRIBER, None)?
             .add_tag("kernel.event_subscriber", php_array!["priority" => -10]);
 
+        #[cfg(feature = "security-http")]
+        if get(&config, &["clear_cookie_on_logout"]).is_truthy() {
+            container
+                .register(CLEAR_SUBSCRIBER_COOKIE_ON_LOGOUT_LISTENER, None)?
+                // lazy, so that the response listener doesn't build every
+                // hub on every request
+                .set_arguments(PhpArray::list([
+                    ServiceClosureArgument::new(Value::from(Reference::new(HUB_REGISTRY)))
+                        .to_value(),
+                    ServiceClosureArgument::new(Value::from(Reference::new(AUTHORIZATION)))
+                        .to_value(),
+                ]))
+                .add_tag(
+                    "kernel.event_listener",
+                    php_array!["event" => LogoutEvent::CLASS, "method" => "onLogout"],
+                )
+                // after SetCookieSubscriber (-10), so a cookie set during
+                // the logout request can't survive it
+                .add_tag(
+                    "kernel.event_listener",
+                    php_array![
+                        "event" => KernelEvents::RESPONSE,
+                        "method" => "onKernelResponse",
+                        "priority" => -20,
+                    ],
+                );
+        }
+
         // `class_exists(Environment::class) &&
         // class_exists(TwigMercureExtension::class)`, and the Twig
         // MercureExtension is an `AbstractExtension`.
@@ -718,7 +756,7 @@ impl ExtensionInterface for MercureExtension {
         CLASS
     }
 
-    fn load(&self, configs: &[PhpArray], container: &mut ContainerBuilder) -> Result<()> {
+    fn load(&self, configs: &[Value], container: &mut ContainerBuilder) -> Result<()> {
         self.do_load(configs, container)
     }
 
@@ -739,7 +777,7 @@ impl ExtensionInterface for MercureExtension {
     /// namespace.
     fn get_configuration_class(
         &self,
-        _config: &[PhpArray],
+        _config: &[Value],
         _container: &mut ContainerBuilder,
     ) -> Option<String> {
         Some(CONFIGURATION.to_owned())
@@ -747,7 +785,7 @@ impl ExtensionInterface for MercureExtension {
 
     fn get_configuration(
         &self,
-        _config: &[PhpArray],
+        _config: &[Value],
         _container: &ContainerBuilder,
     ) -> Option<Box<dyn ConfigurationInterface>> {
         Some(Box::new(Configuration))
