@@ -10,7 +10,7 @@
 )]
 
 mod dependency_injection;
-mod fixtures;
+mod event_listener;
 mod hub_factory_test;
 mod mercure_bundle_test;
 mod service_objects_test;

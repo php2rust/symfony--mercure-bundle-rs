@@ -51,6 +51,8 @@ use symfony_dependency_injection::argument::RewindableGenerator;
 use symfony_dependency_injection::class_metadata::{
     ClassMetadata, ClassRegistry, MethodMetadata, ParameterMetadata,
 };
+#[cfg(feature = "security-http")]
+use symfony_dependency_injection::closure::Closure;
 use symfony_dependency_injection::exception::{Error as DiError, ErrorKind};
 use symfony_dependency_injection::object::downcast;
 use symfony_dependency_injection::service_object::call_method;
@@ -75,6 +77,10 @@ use crate::classes::{
 use crate::data_collector::mercure_data_collector::{
     CLASS as MERCURE_DATA_COLLECTOR, MercureDataCollector,
 };
+#[cfg(feature = "security-http")]
+use crate::event_listener::clear_subscriber_cookie_on_logout_listener::{
+    CLASS as CLEAR_COOKIE_LISTENER, ClearSubscriberCookieOnLogoutListener,
+};
 use crate::hub_factory::{self, CLASS as HUB_FACTORY, HubArguments};
 use crate::protocol_version::{case, from_case};
 
@@ -84,6 +90,11 @@ const RESET_INTERFACE: &str = "Symfony\\Contracts\\Service\\ResetInterface";
 /// `Symfony\Component\EventDispatcher\EventSubscriberInterface`.
 const EVENT_SUBSCRIBER_INTERFACE: &str =
     "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface";
+
+/// `Symfony\Component\Mercure\Exception\InvalidArgumentException`.
+#[cfg(feature = "security-http")]
+const INVALID_ARGUMENT_EXCEPTION: &str =
+    "Symfony\\Component\\Mercure\\Exception\\InvalidArgumentException";
 
 /// A Mercure exception as the container's error.
 fn di_error(error: &MercureError) -> DiError {
@@ -556,6 +567,65 @@ const SAMESITE_STRICT: &str = "strict";
 )]
 fn new_set_cookie_subscriber(_arguments: &PhpArray) -> DiResult<Value> {
     Ok(CallableObject::subscriber(Arc::new(SetCookieSubscriber)).into_value())
+}
+
+/// The error of a service closure, as the exception PHP's `catch` sees.
+#[cfg(feature = "security-http")]
+fn closure_error(error: &DiError) -> MercureError {
+    let parents: &[&str] = if error.class() == INVALID_ARGUMENT_EXCEPTION {
+        &[
+            "Symfony\\Component\\Mercure\\Exception\\ExceptionInterface",
+            "InvalidArgumentException",
+            "LogicException",
+        ]
+    } else {
+        &["InvalidArgumentException", "LogicException"]
+    };
+    let parents = parents
+        .iter()
+        .filter(|parent| error.class() == INVALID_ARGUMENT_EXCEPTION || error.instance_of(parent))
+        .map(|&parent| parent.to_owned())
+        .collect();
+    MercureError::with_class(error.class(), parents, error.message(), None)
+}
+
+/// `new ClearSubscriberCookieOnLogoutListener($hubs, $authorization)`.
+#[cfg(feature = "security-http")]
+fn new_clear_subscriber_cookie_on_logout_listener(arguments: &PhpArray) -> DiResult<Value> {
+    /// The service `closure` gives, read by `read`.
+    fn service<T>(
+        closure: &Closure,
+        class: &str,
+        read: fn(&Value) -> Option<T>,
+    ) -> mercure::Result<T> {
+        let value = closure.invoke(&[]).map_err(|e| closure_error(&e))?;
+        read(&value).ok_or_else(|| {
+            MercureError::with_class(
+                "TypeError",
+                Vec::new(),
+                format!(
+                    "{{closure}}(): Return value must be of type {class}, {} returned",
+                    value.debug_type()
+                ),
+                None,
+            )
+        })
+    }
+
+    let arguments = Arguments::new(CLEAR_COOKIE_LISTENER, "__construct", arguments);
+    let closure = |index, name| {
+        let value = arguments.get(index).cloned().unwrap_or_default();
+        Closure::from_value(&value)
+            .cloned()
+            .ok_or_else(|| arguments.error(index, name, "Closure", &value))
+    };
+    let hubs = closure(0, "hubs")?;
+    let authorization = closure(1, "authorization")?;
+    let listener = ClearSubscriberCookieOnLogoutListener::new(
+        Box::new(move || service(&hubs, HUB_REGISTRY, hub_registry_of)),
+        Box::new(move || service(&authorization, AUTHORIZATION, authorization_of)),
+    );
+    Ok(CallableObject::new(Arc::new(listener)).into_value())
 }
 
 /// `new MercureExtension($hubRegistry, $authorization, $requestStack)`
@@ -1156,6 +1226,12 @@ pub fn register_classes(registry: &mut ClassRegistry) {
                 .with_constructor(constructor),
         );
     }
+
+    #[cfg(feature = "security-http")]
+    registry.add_class(
+        ClassMetadata::class(CLEAR_COOKIE_LISTENER)
+            .with_constructor(new_clear_subscriber_cookie_on_logout_listener),
+    );
 
     register_reflected_classes(registry);
     register_collector_class(

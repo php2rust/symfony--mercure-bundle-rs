@@ -40,7 +40,7 @@ pub fn load_into(
     config: PhpArray,
     container: &mut ContainerBuilder,
 ) -> symfony_dependency_injection::Result<()> {
-    extension.load(&[config], container)
+    extension.load(&[Value::Array(config)], container)
 }
 
 /// A container with `kernel.debug` and the extension loaded with
