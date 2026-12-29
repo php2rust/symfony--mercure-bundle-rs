@@ -44,6 +44,8 @@ use mercure::messenger::update_handler::{Target, UpdateHandler};
 use mercure::twig::mercure_extension::MercureExtension as TwigMercureExtension;
 use mercure::update::Update;
 use mercure::{Error as MercureError, Grant, ProtocolVersion};
+#[cfg(feature = "notifier")]
+use mercure_notifier::MercureTransportFactory;
 use php2rs_compatibility_tools::value::value::Thrown;
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
 use symfony_dependency_injection::Result as DiResult;
@@ -63,6 +65,10 @@ use symfony_http_kernel::debug::services::StopwatchObject;
 use symfony_http_kernel::profiler::collector::collector;
 use symfony_http_kernel::profiler::services::{
     COLLECTOR, collector_value, register_collector_class,
+};
+#[cfg(feature = "notifier")]
+use symfony_notifier::dependency_injection::{
+    TRANSPORT_FACTORY_INTERFACE, dispatcher_argument, transport_factory_value,
 };
 use symfony_twig_bridge::service::ExtensionObject;
 use twig::extension::Extension;
@@ -1038,6 +1044,21 @@ fn new_hub_registry(arguments: &PhpArray) -> DiResult<Value> {
     ))))
 }
 
+/// `new MercureTransportFactory($registry, $dispatcher, $client)`, for the
+/// service that symfony/notifier's bundle declares.
+#[cfg(feature = "notifier")]
+fn new_mercure_transport_factory(arguments: &PhpArray) -> DiResult<Value> {
+    let dispatcher = dispatcher_argument(arguments, 1);
+    let arguments = Arguments::new(MercureTransportFactory::CLASS, "__construct", arguments);
+    let registry_value = arguments.get(0).cloned().unwrap_or_default();
+    let registry = hub_registry_of(&registry_value)
+        .ok_or_else(|| arguments.error(0, "registry", HUB_REGISTRY, &registry_value))?;
+    Ok(transport_factory_value(
+        MercureTransportFactory::CLASS,
+        Arc::new(MercureTransportFactory::new(registry, dispatcher)),
+    ))
+}
+
 /// `new TraceableHub($hub, $stopwatch)`.
 fn new_traceable_hub(arguments: &PhpArray) -> DiResult<Value> {
     let arguments = Arguments::new(TRACEABLE_HUB, "__construct", arguments);
@@ -1166,6 +1187,16 @@ fn register_interfaces(registry: &mut ClassRegistry) {
     );
 }
 
+/// The transport factory of symfony/mercure-notifier.
+#[cfg(feature = "notifier")]
+fn register_notifier_class(registry: &mut ClassRegistry) {
+    registry.add_class(
+        ClassMetadata::class(MercureTransportFactory::CLASS)
+            .with_interfaces(&[TRANSPORT_FACTORY_INTERFACE])
+            .with_constructor(new_mercure_transport_factory),
+    );
+}
+
 /// Declares to `registry` the constructors of the bundle's services and
 /// the interfaces their definitions name.
 pub fn register_classes(registry: &mut ClassRegistry) {
@@ -1226,6 +1257,9 @@ pub fn register_classes(registry: &mut ClassRegistry) {
                 .with_constructor(constructor),
         );
     }
+
+    #[cfg(feature = "notifier")]
+    register_notifier_class(registry);
 
     #[cfg(feature = "security-http")]
     registry.add_class(

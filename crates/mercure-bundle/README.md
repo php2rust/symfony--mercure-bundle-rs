@@ -38,6 +38,9 @@ Differences from PHP:
 - `class_exists(LogoutEvent::class)` is the crate feature `security-http`,
   which is on by default: without it, the logout listener is not
   registered.
+- The crate feature `notifier` declares the constructor of
+  `MercureTransportFactory` (symfony/mercure-notifier), which the bundle of
+  symfony/notifier puts in the container.
 - The services of ux-turbo (`TurboStreamListenRenderer`, `Broadcaster`)
   have no constructor here: they are classes of ux-turbo, whose port
   declares them.

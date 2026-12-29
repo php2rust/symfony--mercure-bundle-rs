@@ -27,9 +27,13 @@ default = ["security-http"]
 # subscriber cookies when the user logs out (upstream does so when
 # symfony/security-http is installed).
 security-http = ["dep:symfony-security-http"]
+# The service of symfony/mercure-notifier's transport factory, which
+# symfony/notifier's bundle declares when both packages are installed.
+notifier = ["dep:mercure-notifier", "dep:symfony-notifier"]
 
 [dependencies]
 mercure = { workspace = true }
+mercure-notifier = { workspace = true, optional = true }
 php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
@@ -38,6 +42,7 @@ symfony-http-foundation = { workspace = true }
 symfony-http-kernel = { workspace = true }
 symfony-finder = { workspace = true }
 symfony-event-dispatcher = { workspace = true }
+symfony-notifier = { workspace = true, optional = true }
 symfony-security-http = { workspace = true, optional = true }
 symfony-twig-bridge = { workspace = true }
 twig = { workspace = true }

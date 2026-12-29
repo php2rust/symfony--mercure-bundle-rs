@@ -20,6 +20,8 @@ use mercure_bundle::data_collector::mercure_data_collector::{
 };
 use mercure_bundle::service_objects::{HubObject, discovery_of};
 use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+#[cfg(feature = "notifier")]
+use symfony_dependency_injection::class_metadata::ClassRegistry;
 use symfony_dependency_injection::{ContainerBuilder, InvalidBehavior};
 use symfony_http_foundation::request::Request;
 use symfony_http_foundation::response::Response;
@@ -129,4 +131,49 @@ fn the_collector_gives_the_templates_its_data() {
             update.as_object().unwrap().properties().get(&"data".into())
         );
     }
+}
+
+/// The factory that symfony/notifier's bundle declares, in its `Transport`
+/// service: a chat message goes to the hub of the DSN.
+#[cfg(feature = "notifier")]
+#[test]
+fn the_notifier_sends_a_chat_message_to_a_hub() {
+    use mercure_bundle::service_objects::register_classes;
+    use mercure_notifier::MercureTransportFactory;
+    use symfony_notifier::Transport;
+    use symfony_notifier::dependency_injection::{self, transport_of};
+    use symfony_notifier::test::messages::chat;
+
+    let mut container = container(&PhpArray::new());
+    let mut registry = ClassRegistry::new();
+    register_classes(&mut registry);
+    dependency_injection::register_classes(&mut registry);
+    container.set_class_registry(Arc::new(registry));
+
+    let hub = HubObject::value(HUB, hub());
+    let hubs = php_array!["default" => hub.clone()];
+    let registry = create(&mut container, HUB_REGISTRY, vec![hub, hubs.into()]);
+    let arguments = vec![registry, Value::Null, Value::Null];
+    let factory = create(&mut container, MercureTransportFactory::CLASS, arguments);
+    let transports = create(
+        &mut container,
+        Transport::CLASS,
+        vec![php_array![factory].into()],
+    );
+
+    let dsn = Value::from("mercure://default?topic=/news");
+    let transport = transports
+        .as_object()
+        .unwrap()
+        .call_method("fromString", &[dsn])
+        .unwrap()
+        .unwrap();
+    let sent = transport_of(&transport)
+        .unwrap()
+        .send(&chat("Hi"))
+        .unwrap()
+        .unwrap();
+
+    let data = r#"{"@context":"https:\/\/www.w3.org\/ns\/activitystreams","type":"Announce","summary":"Hi","mediaType":"application\/json","content":null}"#;
+    assert_eq!(sent.get_message_id(), Some(format!("/news: {data}")));
 }
